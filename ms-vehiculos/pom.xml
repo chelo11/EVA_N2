@@ -26,6 +26,9 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Ejecuta Lombok explicitamente: desde el JDK 23 javac ya no corre los
+             procesadores de anotaciones por defecto (JDK 21 tambien acepta la opcion) -->
+        <maven.compiler.proc>full</maven.compiler.proc>
         <springdoc-openapi.version>2.10.0</springdoc-openapi.version>
         <jacoco.version>0.8.16</jacoco.version>
 
@@ -98,6 +101,13 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Base de datos en memoria SOLO para las pruebas de integracion (perfil "test") -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
     <build>
@@ -108,6 +118,21 @@
                 <configuration>
                     <mainClass>cl.matiivilla.vehiculos.BibliotecaVehiculosApplication</mainClass>
                 </configuration>
+            </plugin>
+
+            <!-- Pruebas de integracion (*IT.java): levantan la aplicacion completa en la fase
+                 integration-test, despues de las unitarias (surefire, *Test.java) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- Cobertura de pruebas: reporte (lo consume SonarCloud) + umbral minimo obligatorio -->
@@ -126,9 +151,10 @@
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
+                    <!-- Despues de las pruebas de integracion: el reporte suma unitarias + integracion -->
                     <execution>
                         <id>report</id>
-                        <phase>test</phase>
+                        <phase>post-integration-test</phase>
                         <goals>
                             <goal>report</goal>
                         </goals>
