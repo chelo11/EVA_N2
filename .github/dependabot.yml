@@ -1,4 +1,4 @@
-# Dependabot revisa cada semana las dependencias del proyecto y abre un PR por
+# Dependabot revisa cada semana las dependencias del proyecto y abre un PR (hacia develop) por
 # cada actualizacion. Ese PR pasa por el pipeline (tests, Trivy, staging) antes
 # de poder integrarse.
 # Las alertas de seguridad (Dependabot alerts / security updates) se activan en
@@ -7,6 +7,7 @@ version: 2
 updates:
   # Librerias Java (pom.xml)
   - package-ecosystem: maven
+    target-branch: develop   # Git Flow: las actualizaciones entran por develop
     directory: /ms-vehiculos
     schedule:
       interval: weekly
@@ -30,6 +31,7 @@ updates:
 
   # Imagenes base del Dockerfile y las de terceros que usan los manifiestos de Kubernetes
   - package-ecosystem: docker
+    target-branch: develop   # Git Flow: las actualizaciones entran por develop
     directories:
       - /ms-vehiculos
       - /k8s/base
@@ -52,6 +54,7 @@ updates:
 
   # Imagen de MySQL del entorno de desarrollo local
   - package-ecosystem: docker-compose
+    target-branch: develop   # Git Flow: las actualizaciones entran por develop
     directory: /
     schedule:
       interval: weekly
@@ -66,6 +69,7 @@ updates:
 
   # Acciones del pipeline (fijadas por SHA; Dependabot actualiza SHA y comentario de version)
   - package-ecosystem: github-actions
+    target-branch: develop   # Git Flow: las actualizaciones entran por develop
     directory: /
     schedule:
       interval: weekly
