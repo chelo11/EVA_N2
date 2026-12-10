@@ -101,11 +101,26 @@ spec:
             failureThreshold: 3
           securityContext:
             allowPrivilegeEscalation: false
+            # Sistema de archivos de solo lectura: MySQL solo escribe en los volumenes montados
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           volumeMounts:
             - name: data
               mountPath: /var/lib/mysql
+            # Socket y archivo PID del servidor
+            - name: run
+              mountPath: /var/run/mysqld
+            # Archivos temporales (incluido el servidor temporal de la primera inicializacion)
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: run
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
   volumeClaimTemplates:
     - metadata:
         name: data
