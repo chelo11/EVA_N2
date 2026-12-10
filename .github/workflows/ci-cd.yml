@@ -211,8 +211,32 @@ jobs:
           scan-type: config
           scan-ref: .
           severity: HIGH,CRITICAL
-          format: table
+          format: json
+          output: trivy-config-gate.json
           exit-code: "1"
+
+      - name: Detalle de los hallazgos de configuracion que bloquean
+        if: always() && hashFiles('trivy-config-gate.json') != ''
+        run: |
+          FILAS="$(jq -r '.Results[]? | .Target as $t | .Misconfigurations[]?
+            | [.Severity, .ID, $t, (.CauseMetadata.StartLine // 1 | tostring), .Title] | @tsv' trivy-config-gate.json)"
+          if [[ -z "$FILAS" ]]; then
+            echo "### ✅ Auditoria de configuracion: sin hallazgos HIGH/CRITICAL" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### ❌ Auditoria de configuracion: hallazgos que bloquean el pipeline"
+            echo ""
+            echo "| Severidad | Control | Archivo | Linea | Descripcion |"
+            echo "|---|---|---|---|---|"
+            while IFS=$'\t' read -r sev id archivo linea titulo; do
+              echo "| $sev | $id | $archivo | $linea | $titulo |"
+            done <<< "$FILAS"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Anotaciones sobre el archivo y la linea exactos (visibles en la ejecucion y en el PR)
+          while IFS=$'\t' read -r sev id archivo linea titulo; do
+            echo "::error file=${archivo},line=${linea},title=${id} (${sev})::${titulo}"
+          done <<< "$FILAS"
 
   # ---------------------------------------------------------------------------
   docker:
