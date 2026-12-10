@@ -52,7 +52,7 @@ API REST de vehículos (Spring Boot 3.5, Java 21, MySQL 8.4) con documentación 
 | `GET` | `/` | Información de la API |
 | `GET` | `/api/v1/vehiculos` | Listar vehículos; con `?disponible=true` o `?disponible=false` filtra por disponibilidad (400 si el valor no es booleano) |
 | `GET` | `/api/v1/vehiculos/{id}` | Buscar por id (404 si no existe) |
-| `POST` | `/api/v1/vehiculos` | Crear (400 si los datos son inválidos, 409 si la patente ya existe) |
+| `POST` | `/api/v1/vehiculos` | Crear (400 si los datos son inválidos o el año de fabricación es posterior al próximo año, 409 si la patente ya existe) |
 | `PUT` | `/api/v1/vehiculos/{id}` | Actualizar |
 | `DELETE` | `/api/v1/vehiculos/{id}` | Eliminar (204) |
 | `GET` | `/actuator/health/liveness` · `/readiness` | Health checks que usa Kubernetes |
@@ -280,10 +280,11 @@ JUnit 5, Mockito, AssertJ, MockMvc y Spring Boot Test.
 | Prueba | Tipo | Dónde corre | Casos cubiertos |
 |---|---|---|---|
 | `VehiculoServiceTest` | Unitaria (Mockito) | Job 1 y contenedor (etapa `test`) | Listado, filtro por disponibilidad, búsqueda, creación, actualización, eliminación; **404** si no existe; **409** por patente duplicada |
-| `VehiculoControllerTest` | Capa web (`@WebMvcTest`) | Job 1 y contenedor | Códigos HTTP 200/201/204/400/404/409; validación de entrada (`@Valid`); filtro `?disponible=` y valor inválido (400) |
+| `VehiculoControllerTest` | Capa web (`@WebMvcTest`) | Job 1 y contenedor | Códigos HTTP 200/201/204/400/404/409; validación de entrada (`@Valid`), incluido el año de fabricación futuro en POST y PUT; filtro `?disponible=` y valor inválido (400) |
 | `HomeControllerTest` | Capa web | Job 1 y contenedor | Respuesta del endpoint raíz |
-| `VehiculoApiIT` | Integración (`@SpringBootTest`, H2) | Job 1 y contenedor | La aplicación completa por HTTP: CRUD persistido en la base de datos, filtro por disponibilidad, patente duplicada (409), datos inválidos (400) y *readiness* con la base de datos |
-| `scripts/smoke-test.sh --crud` | **Aceptación** de punta a punta | Staging (kind) | Crear → buscar → filtrar disponibles → duplicado (409) → inválido (400) → actualizar → eliminar → 404, contra MySQL real en Kubernetes |
+| `AnioNoFuturoValidatorTest` | Unitaria | Job 1 y contenedor | Regla del año de fabricación con un reloj fijo: año actual y siguiente válidos, posteriores inválidos, nulo delegado a `@NotNull` |
+| `VehiculoApiIT` | Integración (`@SpringBootTest`, H2) | Job 1 y contenedor | La aplicación completa por HTTP: CRUD persistido en la base de datos, filtro por disponibilidad, patente duplicada (409), datos inválidos o año futuro (400) y *readiness* con la base de datos |
+| `scripts/smoke-test.sh --crud` | **Aceptación** de punta a punta | Staging (kind) | Crear → buscar → filtrar disponibles → duplicado (409) → inválido (400) → año futuro (400) → actualizar → eliminar → 404, contra MySQL real en Kubernetes |
 | `scripts/smoke-test.sh` | Humo (solo lectura) | Producción, dentro de la EC2 y desde Internet | Health checks, raíz, listado, filtro, OpenAPI y métricas de Prometheus |
 
 **Políticas de calidad** (si alguna no se cumple, el pipeline se detiene):
