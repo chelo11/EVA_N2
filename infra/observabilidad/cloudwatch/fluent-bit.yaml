@@ -1,0 +1,109 @@
+# Fluent Bit: lee los logs de los contenedores del namespace "vehiculos" (API y
+# MySQL) y los envia a CloudWatch Logs, grupo /eva-n2/vehiculos (retencion 7 dias).
+# La API escribe sus logs en JSON (formato ECS), asi en CloudWatch se pueden filtrar
+# por nivel y una "metric filter" cuenta los errores (ver infra/setup-observabilidad.sh).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fluent-bit
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush         5
+        Log_Level     info
+        HTTP_Server   On
+        HTTP_Listen   127.0.0.1
+        HTTP_Port     2020
+        Health_Check  On
+
+    [INPUT]
+        Name              tail
+        Tag               kube.*
+        Path              /var/log/containers/*_vehiculos_*.log
+        multiline.parser  cri
+        DB                /var/fluent-bit/estado/posiciones.db
+        Mem_Buf_Limit     5MB
+        Skip_Long_Lines   On
+        Refresh_Interval  10
+
+    [OUTPUT]
+        Name                cloudwatch_logs
+        Match               kube.*
+        region              us-east-1
+        log_group_name      /eva-n2/vehiculos
+        log_stream_prefix   k3s.
+        auto_create_group   On
+        log_retention_days  7
+        log_key             log
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  labels:
+    app.kubernetes.io/name: fluent-bit
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fluent-bit
+    spec:
+      serviceAccountName: fluent-bit
+      automountServiceAccountToken: false
+      # Red del host: acceso directo al servicio de metadatos de EC2 (credenciales del rol)
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: fluent-bit
+          image: fluent/fluent-bit:5.2.1
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            # root solo para leer /var/log del nodo; sin escalada ni capacidades extra
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["DAC_READ_SEARCH"]
+          livenessProbe:
+            httpGet:
+              host: 127.0.0.1
+              path: /api/v1/health
+              port: 2020
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /fluent-bit/etc/fluent-bit.conf
+              subPath: fluent-bit.conf
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+            - name: estado
+              mountPath: /var/fluent-bit/estado
+      volumes:
+        - name: config
+          configMap:
+            name: fluent-bit
+        - name: varlog
+          hostPath:
+            path: /var/log
+        - name: estado
+          hostPath:
+            path: /var/lib/fluent-bit
+            type: DirectoryOrCreate
