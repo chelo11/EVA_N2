@@ -81,6 +81,38 @@ class VehiculoControllerTest {
                 .andExpect(jsonPath("$[0].patente").value("ABCD12"));
     }
 
+    @Test
+    void findAll_conFiltroDisponibleTrue_devuelveSoloLosDisponibles() throws Exception {
+        when(vehiculoService.findByDisponible(true)).thenReturn(List.of(response));
+
+        mockMvc.perform(get(URL).param("disponible", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].disponible").value(true));
+
+        verify(vehiculoService).findByDisponible(true);
+        verify(vehiculoService, never()).findAll();
+    }
+
+    @Test
+    void findAll_conFiltroDisponibleFalse_consultaLosNoDisponibles() throws Exception {
+        when(vehiculoService.findByDisponible(false)).thenReturn(List.of());
+
+        mockMvc.perform(get(URL).param("disponible", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(vehiculoService).findByDisponible(false);
+    }
+
+    @Test
+    void findAll_conFiltroInvalido_devuelve400() throws Exception {
+        mockMvc.perform(get(URL).param("disponible", "quizas"))
+                .andExpect(status().isBadRequest());
+
+        verify(vehiculoService, never()).findAll();
+    }
+
     // ---------- GET /api/v1/vehiculos/{id} ----------
 
     @Test

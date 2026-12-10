@@ -23,6 +23,12 @@ public class VehiculoService {
                 .toList();
     }
 
+    public List<VehiculoResponse> findByDisponible(boolean disponible) {
+        return vehiculoRepository.findByDisponible(disponible).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     public VehiculoResponse findById(Long id) {
         return toResponse(buscarOFallar(id));
     }

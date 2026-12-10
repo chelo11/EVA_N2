@@ -4,6 +4,7 @@ import cl.matiivilla.vehiculos.dto.VehiculoRequest;
 import cl.matiivilla.vehiculos.dto.VehiculoResponse;
 import cl.matiivilla.vehiculos.service.VehiculoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,9 +23,14 @@ public class VehiculoController {
     private final VehiculoService vehiculoService;
 
     @GetMapping
-    @Operation(summary = "Listar todos los vehículos")
-    public List<VehiculoResponse> findAll() {
-        return vehiculoService.findAll();
+    @Operation(summary = "Listar vehículos",
+            description = "Sin parámetros devuelve todos; con ?disponible=true o ?disponible=false filtra por disponibilidad")
+    public List<VehiculoResponse> findAll(
+            @Parameter(description = "Filtra por disponibilidad (opcional)")
+            @RequestParam(required = false) Boolean disponible) {
+        return disponible == null
+                ? vehiculoService.findAll()
+                : vehiculoService.findByDisponible(disponible);
     }
 
     @GetMapping("/{id}")
