@@ -1,0 +1,118 @@
+{
+  "uid": "eva2-ms-vehiculos",
+  "title": "EVA_N2 · ms-vehiculos: operación y CI/CD",
+  "description": "Disponibilidad, errores y tráfico de la API en producción, red del mesh (Istio) y métricas del pipeline CI/CD.",
+  "tags": ["eva2", "ms-vehiculos", "cicd"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "editable": true,
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    { "type": "row", "title": "Disponibilidad y errores (CloudWatch)", "collapsed": false, "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "stat", "title": "Disponibilidad de la API", "gridPos": { "x": 0, "y": 1, "w": 6, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 2, "min": 0, "max": 1,
+        "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "orange", "value": 0.95 }, { "color": "green", "value": 0.99 } ] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["mean"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "area", "textMode": "value" },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/ms-vehiculos", "metricName": "Disponibilidad", "statistic": "Average", "dimensions": {}, "matchExact": true, "period": "60", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "timeseries", "title": "Latencia del health check (ms)", "gridPos": { "x": 6, "y": 1, "w": 6, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/ms-vehiculos", "metricName": "LatenciaMs", "statistic": "Average", "dimensions": {}, "matchExact": true, "period": "60", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "timeseries", "title": "Errores en los logs de la aplicación", "gridPos": { "x": 12, "y": 1, "w": 6, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60 }, "color": { "mode": "fixed", "fixedColor": "red" } }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/ms-vehiculos", "metricName": "ErroresAplicacion", "statistic": "Sum", "dimensions": {}, "matchExact": true, "period": "300", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "timeseries", "title": "Memoria usada del nodo (%)", "gridPos": { "x": 18, "y": 1, "w": 6, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/ms-vehiculos", "metricName": "MemoriaNodoPct", "statistic": "Average", "dimensions": {}, "matchExact": true, "period": "60", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+
+    { "type": "row", "title": "Tráfico de la API y red del mesh (Prometheus)", "collapsed": false, "gridPos": { "x": 0, "y": 7, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "timeseries", "title": "Peticiones por segundo (por endpoint)", "gridPos": { "x": 0, "y": 8, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{namespace=\"vehiculos\", uri!~\"/actuator.*\"}[2m]))", "legendFormat": "{{method}} {{uri}}" } ]
+    },
+    {
+      "type": "timeseries", "title": "Respuestas con error (4xx / 5xx por segundo)", "gridPos": { "x": 8, "y": 8, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "sum by (status) (rate(http_server_requests_seconds_count{namespace=\"vehiculos\", status=~\"[45]..\"}[2m]))", "legendFormat": "HTTP {{status}}" } ]
+    },
+    {
+      "type": "timeseries", "title": "Latencia media de la API (ms)", "gridPos": { "x": 16, "y": 8, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "1000 * sum(rate(http_server_requests_seconds_sum{namespace=\"vehiculos\", uri!~\"/actuator.*\"}[2m])) / sum(rate(http_server_requests_seconds_count{namespace=\"vehiculos\", uri!~\"/actuator.*\"}[2m]))", "legendFormat": "latencia media" } ]
+    },
+    {
+      "type": "stat", "title": "Réplicas de la API activas", "gridPos": { "x": 0, "y": 15, "w": 4, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "orange", "value": 1 }, { "color": "green", "value": 2 } ] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "area" },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "count(up{namespace=\"vehiculos\"} == 1)", "legendFormat": "réplicas" } ]
+    },
+    {
+      "type": "timeseries", "title": "Memoria heap de la JVM por pod", "gridPos": { "x": 4, "y": 15, "w": 10, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "sum by (pod) (jvm_memory_used_bytes{namespace=\"vehiculos\", area=\"heap\"})", "legendFormat": "{{pod}}" } ]
+    },
+    {
+      "type": "timeseries", "title": "Conexiones TCP cifradas con mTLS (Istio ztunnel)", "gridPos": { "x": 14, "y": 15, "w": 10, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "cps" }, "overrides": [] },
+      "targets": [ { "refId": "A", "datasource": { "type": "prometheus", "uid": "prometheus" }, "expr": "sum by (source_workload, destination_workload) (rate(istio_tcp_connections_opened_total{destination_workload_namespace=\"vehiculos\"}[5m]))", "legendFormat": "{{source_workload}} → {{destination_workload}}" } ]
+    },
+
+    { "type": "row", "title": "Pipeline CI/CD (CloudWatch EVA_N2/CICD)", "collapsed": false, "gridPos": { "x": 0, "y": 21, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "stat", "title": "Duración del pipeline (min)", "gridPos": { "x": 0, "y": 22, "w": 5, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "m", "decimals": 1 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "graphMode": "area" },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/CICD", "metricName": "DuracionPipelineMin", "statistic": "Maximum", "dimensions": {}, "matchExact": true, "period": "300", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "stat", "title": "Cobertura de pruebas (líneas)", "gridPos": { "x": 5, "y": 22, "w": 5, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100,
+        "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 80 } ] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background" },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/CICD", "metricName": "CoberturaLineasPct", "statistic": "Average", "dimensions": {}, "matchExact": true, "period": "300", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "stat", "title": "Pruebas ejecutadas", "gridPos": { "x": 10, "y": 22, "w": 4, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/CICD", "metricName": "PruebasEjecutadas", "statistic": "Maximum", "dimensions": {}, "matchExact": true, "period": "300", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "stat", "title": "Vulnerabilidades en la imagen (todas las severidades)", "gridPos": { "x": 14, "y": 22, "w": 5, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "short",
+        "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 } ] } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background" },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/CICD", "metricName": "VulnerabilidadesImagen", "statistic": "Maximum", "dimensions": {}, "matchExact": true, "period": "300", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    },
+    {
+      "type": "stat", "title": "Despliegues a producción", "gridPos": { "x": 19, "y": 22, "w": 5, "h": 6 },
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false } },
+      "targets": [ { "refId": "A", "datasource": { "type": "cloudwatch", "uid": "cloudwatch" }, "region": "default", "namespace": "EVA_N2/CICD", "metricName": "Despliegues", "statistic": "Sum", "dimensions": {}, "matchExact": true, "period": "300", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0 } ]
+    }
+  ]
+}

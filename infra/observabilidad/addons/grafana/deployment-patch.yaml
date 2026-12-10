@@ -1,0 +1,27 @@
+# Monta el dashboard propio y fija recursos de Grafana.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: istio-system
+spec:
+  template:
+    spec:
+      containers:
+        - name: grafana
+          env:
+            - name: AWS_REGION
+              value: us-east-1
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: dashboards-eva2
+              mountPath: /var/lib/grafana/dashboards/eva2
+      volumes:
+        - name: dashboards-eva2
+          configMap:
+            name: grafana-eva2-dashboards
