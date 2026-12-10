@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Year;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -55,6 +57,24 @@ class VehiculoApiIT {
     }
 
     @Test
+    void listar_conFiltroDisponible_devuelveSoloLosVehiculosDisponibles() {
+        rest.postForEntity(URL, request("ITF001", "Blanco"), VehiculoResponse.class);
+        VehiculoRequest noDisponible = request("ITF002", "Negro");
+        noDisponible.setDisponible(false);
+        rest.postForEntity(URL, noDisponible, VehiculoResponse.class);
+
+        ResponseEntity<VehiculoResponse[]> disponibles =
+                rest.getForEntity(URL + "?disponible=true", VehiculoResponse[].class);
+
+        assertThat(disponibles.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(disponibles.getBody()).isNotNull()
+                .allMatch(VehiculoResponse::getDisponible)
+                .extracting(VehiculoResponse::getPatente)
+                .contains("ITF001")
+                .doesNotContain("ITF002");
+    }
+
+    @Test
     void crear_conPatenteDuplicada_devuelve409() {
         rest.postForEntity(URL, request("ITD001", "Gris"), VehiculoResponse.class);
 
@@ -68,6 +88,18 @@ class VehiculoApiIT {
         ResponseEntity<String> respuesta = rest.postForEntity(URL, new VehiculoRequest(), String.class);
 
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void crear_conAnioFuturo_devuelve400YNoLoGuarda() {
+        VehiculoRequest futuro = request("ITY001", "Gris");
+        futuro.setAnio(Year.now().getValue() + 2);
+
+        ResponseEntity<String> respuesta = rest.postForEntity(URL, futuro, String.class);
+        ResponseEntity<String> listado = rest.getForEntity(URL, String.class);
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(listado.getBody()).doesNotContain("ITY001");
     }
 
     @Test

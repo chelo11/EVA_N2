@@ -5,7 +5,7 @@
 #
 #   PR a develop/main · push a develop · push a main:
 #     1 Pruebas + cobertura ─► 2 SonarCloud (Quality Gate)
-#     Seguridad: secretos + cumplimiento   ·   Revision de dependencias (solo PR)
+#     Seguridad: secretos + cumplimiento   ·   Revision de dependencias y Git Flow (solo PR)
 #     ─► 3 Pruebas DENTRO del contenedor + imagen + Trivy ─► Docker Hub (push)
 #     ─► 4 Staging (kind) + pruebas de aceptacion
 #     ─► 5 Produccion (k3s en AWS EC2)     [solo main, con aprobacion]
@@ -180,6 +180,45 @@ jobs:
           fail-on-severity: high
 
   # ---------------------------------------------------------------------------
+  # Politica de ramas (CONTRIBUTING.md): a main solo llegan develop y hotfix/*;
+  # a develop llegan feature/*, hotfix/*, el back-merge desde main y Dependabot.
+  gitflow:
+    name: Git Flow - rama de origen del PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validar la rama de origen y la convencion del titulo
+        env:
+          # Valores del PR por variables de entorno (nunca interpolados en el script)
+          ORIGEN: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          TITULO: ${{ github.event.pull_request.title }}
+        run: |
+          case "$DESTINO" in
+            main)    permitido='^(develop|hotfix/[a-z0-9][a-z0-9-]*)$' ;;
+            develop) permitido='^(feature/[a-z0-9][a-z0-9-]*|hotfix/[a-z0-9][a-z0-9-]*|main|dependabot/.+)$' ;;
+            *)       echo "Sin reglas de Git Flow para '$DESTINO'"; exit 0 ;;
+          esac
+          if [[ ! "$ORIGEN" =~ $permitido ]]; then
+            echo "::error title=Git Flow::Un PR hacia '$DESTINO' no puede venir de '$ORIGEN'. Origenes permitidos: $permitido (ver CONTRIBUTING.md, seccion 1)"
+            exit 1
+          fi
+          # Conventional Commits en el titulo: aviso, no bloquea (el titulo queda en el historial)
+          convencion='^(feat|fix|docs|test|build|ci|deploy|k8s|refactor|perf|chore|deps|revert)(\([a-z0-9._/-]+\))?!?: .+'
+          if [[ "$TITULO" =~ $convencion ]]; then titulo="✅ Conventional Commits"; else
+            titulo="⚠️ no sigue Conventional Commits"
+            echo "::warning title=Titulo del PR::El titulo no sigue Conventional Commits, por ejemplo: feat(api): filtrar vehiculos por disponibilidad"
+          fi
+          {
+            echo "### Git Flow"
+            echo ""
+            echo "| Origen | Destino | Rama de origen | Titulo |"
+            echo "|---|---|---|---|"
+            echo "| \`$ORIGEN\` | \`$DESTINO\` | ✅ permitida | $titulo |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
   compliance:
     name: Seguridad - secretos y cumplimiento (Trivy)
     runs-on: ubuntu-latest
@@ -256,7 +295,7 @@ jobs:
   # ---------------------------------------------------------------------------
   docker:
     name: 3 · Imagen Docker + escaneo de vulnerabilidades (Trivy)
-    needs: [test, sonarcloud, dependency-review, compliance]
+    needs: [test, sonarcloud, dependency-review, compliance, gitflow]
     # Corre si nada fallo (sonarcloud o dependency-review pueden saltarse segun el evento)
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest

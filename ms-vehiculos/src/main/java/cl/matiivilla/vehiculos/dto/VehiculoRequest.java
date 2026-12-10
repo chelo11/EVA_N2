@@ -21,6 +21,7 @@ public class VehiculoRequest {
 
     @NotNull(message = "El año es obligatorio")
     @Min(value = 1950, message = "El año debe ser mayor o igual a 1950")
+    @AnioNoFuturo
     private Integer anio;
 
     private String color;

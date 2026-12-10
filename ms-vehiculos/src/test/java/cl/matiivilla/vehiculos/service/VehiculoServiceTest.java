@@ -71,6 +71,20 @@ class VehiculoServiceTest {
         verify(vehiculoRepository).findAll();
     }
 
+    // ---------- findByDisponible ----------
+
+    @Test
+    void findByDisponible_devuelveSoloLosVehiculosConEseEstado() {
+        when(vehiculoRepository.findByDisponible(true)).thenReturn(List.of(vehiculo));
+
+        List<VehiculoResponse> resultado = vehiculoService.findByDisponible(true);
+
+        assertThat(resultado).hasSize(1);
+        assertThat(resultado.get(0).getDisponible()).isTrue();
+        verify(vehiculoRepository).findByDisponible(true);
+        verify(vehiculoRepository, never()).findAll();
+    }
+
     // ---------- findById ----------
 
     @Test

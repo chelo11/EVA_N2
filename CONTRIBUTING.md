@@ -1,4 +1,4 @@
-# Guía de contribución · EVA_N2 (`ms-vehiculos`)
+# Guía de contribución · EVA_TRANVERSAL (`ms-vehiculos`)
 
 Convenciones del repositorio: modelo de ramas, flujo de trabajo con Git, mensajes de commit,
 pull requests, versionado y aprobaciones. Todo cambio llega a producción siguiendo estas reglas.
@@ -12,19 +12,19 @@ gitGraph
     commit id: "v1.0.0" tag: "v1.0.0"
     branch develop
     checkout develop
-    branch feature/filtro-disponibles
-    checkout feature/filtro-disponibles
+    branch feature/filtro-vehiculos-disponibles
+    checkout feature/filtro-vehiculos-disponibles
     commit id: "feat: filtro"
     commit id: "test: filtro"
     checkout develop
-    merge feature/filtro-disponibles id: "PR feature → develop"
+    merge feature/filtro-vehiculos-disponibles id: "PR feature → develop"
     checkout main
     merge develop id: "PR develop → main" tag: "v1.1.0"
-    branch hotfix/validar-anio
-    checkout hotfix/validar-anio
+    branch hotfix/validar-anio-futuro
+    checkout hotfix/validar-anio-futuro
     commit id: "fix: año futuro"
     checkout main
-    merge hotfix/validar-anio id: "PR hotfix → main" tag: "v1.1.1"
+    merge hotfix/validar-anio-futuro id: "PR hotfix → main" tag: "v1.1.1"
     checkout develop
     merge main id: "back-merge"
 ```
@@ -83,9 +83,7 @@ git switch main && git pull origin main
 git tag -a v1.1.1 -m "v1.1.1: rechazar años futuros"
 git push origin v1.1.1
 # Back-merge: la corrección también debe quedar en develop
-git switch develop && git pull origin develop
-git merge main
-git push origin develop        # o abrir un PR main → develop si develop está protegida
+# GitHub: New pull request  →  base: develop  ·  compare: main   (develop está protegida)
 ```
 
 ## 3. Mensajes de commit (Conventional Commits 1.0.0)
@@ -125,8 +123,17 @@ Refs: #<número de issue o PR>
 - **Checks obligatorios** (no se puede integrar si alguno falla):
   `1 · Pruebas unitarias y cobertura`, `2 · Calidad y seguridad del codigo (SonarCloud)`,
   `3 · Imagen Docker + escaneo de vulnerabilidades (Trivy)`,
-  `4 · Despliegue en staging (Kubernetes efimero con kind)`, `Revision de dependencias del PR`
-  y `Seguridad - secretos y cumplimiento (Trivy)`.
+  `4 · Despliegue en staging (Kubernetes efimero con kind)`, `Revision de dependencias del PR`,
+  `Seguridad - secretos y cumplimiento (Trivy)` y `Git Flow - rama de origen del PR`.
+- **Rama de origen según el destino** (lo valida el check `Git Flow - rama de origen del PR`):
+
+  | Destino | Ramas de origen permitidas |
+  |---|---|
+  | `main` | `develop` (release) o `hotfix/<descripcion>` |
+  | `develop` | `feature/<descripcion>`, `hotfix/<descripcion>`, `main` (*back-merge*) o Dependabot |
+
+  Un PR desde otra rama (por ejemplo `feature/*` directo a `main`) hace fallar el pipeline. El check
+  además advierte si el título del PR no sigue la sección 3.
 - **Al menos 1 aprobación** de un integrante distinto del autor ([`CODEOWNERS`](.github/CODEOWNERS)).
 - Todas las conversaciones del PR deben quedar resueltas antes de integrar.
 - Después del merge se borra la rama.
@@ -142,8 +149,8 @@ Refs: #<número de issue o PR>
 
 | Dónde | Configuración |
 |---|---|
-| *Settings → Rules*: `main` | Requiere PR, 1 aprobación, checks obligatorios, sin *force push* ni borrado |
-| *Settings → Rules*: `develop` | Requiere PR y checks obligatorios |
+| *Settings → Rules*: `main` | Requiere PR, 1 aprobación (con revisión de Code Owners), checks obligatorios de la sección 4, sin *force push* ni borrado |
+| *Settings → Rules*: `develop` | Requiere PR y checks obligatorios, sin *force push* ni borrado |
 | *Settings → Environments → production* | **Required reviewers**: el despliegue a producción espera la aprobación de un integrante |
 | *Settings → Advanced Security* | Dependency graph, Dependabot alerts, Secret scanning y *push protection* |
 
