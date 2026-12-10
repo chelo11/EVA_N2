@@ -14,6 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Year;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -162,6 +163,29 @@ class VehiculoControllerTest {
     }
 
     @Test
+    void create_conAnioFuturo_devuelve400YNoLlamaAlServicio() throws Exception {
+        request.setAnio(Year.now().getValue() + 2);
+
+        mockMvc.perform(post(URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verify(vehiculoService, never()).create(any());
+    }
+
+    @Test
+    void create_conAnioSiguiente_devuelve201() throws Exception {
+        request.setAnio(Year.now().getValue() + 1);
+        when(vehiculoService.create(any(VehiculoRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post(URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void create_cuandoPatenteYaExiste_devuelve409() throws Exception {
         when(vehiculoService.create(any(VehiculoRequest.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un vehículo con la patente ABCD12"));
@@ -195,6 +219,18 @@ class VehiculoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void update_conAnioFuturo_devuelve400YNoLlamaAlServicio() throws Exception {
+        request.setAnio(Year.now().getValue() + 2);
+
+        mockMvc.perform(put(URL + "/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verify(vehiculoService, never()).update(any(), any());
     }
 
     // ---------- DELETE /api/v1/vehiculos/{id} ----------

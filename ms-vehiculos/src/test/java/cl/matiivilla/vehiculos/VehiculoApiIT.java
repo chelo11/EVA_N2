@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Year;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -86,6 +88,18 @@ class VehiculoApiIT {
         ResponseEntity<String> respuesta = rest.postForEntity(URL, new VehiculoRequest(), String.class);
 
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void crear_conAnioFuturo_devuelve400YNoLoGuarda() {
+        VehiculoRequest futuro = request("ITY001", "Gris");
+        futuro.setAnio(Year.now().getValue() + 2);
+
+        ResponseEntity<String> respuesta = rest.postForEntity(URL, futuro, String.class);
+        ResponseEntity<String> listado = rest.getForEntity(URL, String.class);
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(listado.getBody()).doesNotContain("ITY001");
     }
 
     @Test
