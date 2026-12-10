@@ -1,0 +1,39 @@
+# Prometheus, Grafana y Kiali: los addons oficiales de Istio 1.32.1, ajustados al
+# nodo de produccion. Se aplican con:  sudo k3s kubectl apply -k infra/observabilidad/addons
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: istio-system
+
+resources:
+  - https://raw.githubusercontent.com/istio/istio/1.32.1/samples/addons/prometheus.yaml
+  - https://raw.githubusercontent.com/istio/istio/1.32.1/samples/addons/grafana.yaml
+  - https://raw.githubusercontent.com/istio/istio/1.32.1/samples/addons/kiali.yaml
+
+# Dashboard propio del proyecto (operacion de la API + CI/CD)
+configMapGenerator:
+  - name: grafana-eva2-dashboards
+    files:
+      - grafana/eva2-ms-vehiculos.json
+generatorOptions:
+  disableNameSuffixHash: true
+
+patches:
+  # Prometheus: retencion de 2 dias y limites de memoria acordes al nodo
+  - target:
+      kind: Deployment
+      name: prometheus
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/1/args/0
+        value: --storage.tsdb.retention.time=2d
+      - op: add
+        path: /spec/template/spec/containers/1/resources
+        value:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 768Mi
+  # Grafana: fuentes de datos (Prometheus + CloudWatch) y carpeta de dashboards EVA_N2
+  - path: grafana/configmap-patch.yaml
+  - path: grafana/deployment-patch.yaml

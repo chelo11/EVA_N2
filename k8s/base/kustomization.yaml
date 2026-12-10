@@ -16,6 +16,7 @@ resources:
   - resourcequota.yaml
   - limitrange.yaml
   - configmap.yaml
+  - serviceaccounts.yaml
   - mysql.yaml
   - deployment.yaml
   - service.yaml

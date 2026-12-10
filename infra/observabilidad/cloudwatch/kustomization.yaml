@@ -1,0 +1,11 @@
+# Integracion con AWS CloudWatch (logs + metricas). Se aplica con:
+#   sudo k3s kubectl apply -k infra/observabilidad/cloudwatch
+# Requiere que la instancia EC2 tenga el rol LabInstanceProfile.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observabilidad
+
+resources:
+  - namespace.yaml
+  - fluent-bit.yaml
+  - sonda.yaml

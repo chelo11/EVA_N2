@@ -24,7 +24,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus: metricas de la app (HTTP, JVM, pool de conexiones) que recoge Prometheus
+        include: health,info,prometheus
   endpoint:
     health:
       probes:

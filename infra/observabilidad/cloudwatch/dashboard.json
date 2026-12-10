@@ -1,0 +1,71 @@
+{
+  "start": "-PT6H",
+  "periodOverride": "inherit",
+  "widgets": [
+    {
+      "type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
+      "properties": { "markdown": "# EVA_N2 · ms-vehiculos\nProducción (k3s en EC2): disponibilidad, errores y recursos de la API · Pipeline CI/CD: duración, cobertura, pruebas, vulnerabilidades y despliegues." }
+    },
+    {
+      "type": "metric", "x": 0, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Disponibilidad de la API (1 = arriba)", "view": "singleValue", "region": "__REGION__", "stat": "Average", "period": 300,
+        "metrics": [ [ "EVA_N2/ms-vehiculos", "Disponibilidad" ] ] }
+    },
+    {
+      "type": "metric", "x": 6, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Latencia del health check (ms)", "view": "timeSeries", "region": "__REGION__", "stat": "Average", "period": 60,
+        "metrics": [ [ "EVA_N2/ms-vehiculos", "LatenciaMs" ] ] }
+    },
+    {
+      "type": "metric", "x": 12, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Errores en los logs de la aplicación", "view": "timeSeries", "region": "__REGION__", "stat": "Sum", "period": 300,
+        "metrics": [ [ "EVA_N2/ms-vehiculos", "ErroresAplicacion", { "color": "#d62728" } ] ] }
+    },
+    {
+      "type": "alarm", "x": 18, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Estado de las alarmas", "alarms": [ "__ALARM_ARNS__" ] }
+    },
+    {
+      "type": "metric", "x": 0, "y": 8, "width": 8, "height": 6,
+      "properties": { "title": "CPU de la instancia EC2 (%)", "view": "timeSeries", "region": "__REGION__", "stat": "Average", "period": 300,
+        "metrics": [ [ "AWS/EC2", "CPUUtilization", "InstanceId", "__INSTANCE_ID__" ] ],
+        "yAxis": { "left": { "min": 0, "max": 100 } } }
+    },
+    {
+      "type": "metric", "x": 8, "y": 8, "width": 8, "height": 6,
+      "properties": { "title": "Memoria usada del nodo (%)", "view": "timeSeries", "region": "__REGION__", "stat": "Average", "period": 60,
+        "metrics": [ [ "EVA_N2/ms-vehiculos", "MemoriaNodoPct" ] ],
+        "yAxis": { "left": { "min": 0, "max": 100 } } }
+    },
+    {
+      "type": "log", "x": 16, "y": 8, "width": 8, "height": 6,
+      "properties": { "title": "Últimos errores (CloudWatch Logs)", "region": "__REGION__", "view": "table",
+        "query": "SOURCE '/eva-n2/vehiculos' | fields @timestamp, @logStream, @message | filter @message like /ERROR/ | sort @timestamp desc | limit 20" }
+    },
+    {
+      "type": "metric", "x": 0, "y": 14, "width": 5, "height": 6,
+      "properties": { "title": "Duración del pipeline (min)", "view": "singleValue", "region": "__REGION__", "stat": "Maximum", "period": 3600,
+        "metrics": [ [ "EVA_N2/CICD", "DuracionPipelineMin" ] ] }
+    },
+    {
+      "type": "metric", "x": 5, "y": 14, "width": 5, "height": 6,
+      "properties": { "title": "Cobertura de pruebas (% líneas)", "view": "singleValue", "region": "__REGION__", "stat": "Average", "period": 3600,
+        "metrics": [ [ "EVA_N2/CICD", "CoberturaLineasPct" ] ] }
+    },
+    {
+      "type": "metric", "x": 10, "y": 14, "width": 4, "height": 6,
+      "properties": { "title": "Pruebas ejecutadas", "view": "singleValue", "region": "__REGION__", "stat": "Maximum", "period": 3600,
+        "metrics": [ [ "EVA_N2/CICD", "PruebasEjecutadas" ] ] }
+    },
+    {
+      "type": "metric", "x": 14, "y": 14, "width": 5, "height": 6,
+      "properties": { "title": "Vulnerabilidades en la imagen", "view": "singleValue", "region": "__REGION__", "stat": "Maximum", "period": 3600,
+        "metrics": [ [ "EVA_N2/CICD", "VulnerabilidadesImagen" ] ] }
+    },
+    {
+      "type": "metric", "x": 19, "y": 14, "width": 5, "height": 6,
+      "properties": { "title": "Despliegues a producción", "view": "timeSeries", "region": "__REGION__", "stat": "Sum", "period": 3600,
+        "metrics": [ [ "EVA_N2/CICD", "Despliegues" ] ] }
+    }
+  ]
+}
