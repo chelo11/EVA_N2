@@ -1,6 +1,6 @@
 # EVA_N2 · Pipeline CI/CD del microservicio `ms-vehiculos`
 
-[![CI/CD](https://github.com/chelo11/EVA_N2/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/chelo11/EVA_N2/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/chelo11/EVA_TRANVERSAL/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/chelo11/EVA_TRANVERSAL/actions/workflows/ci-cd.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=chelo11_EVA_N2&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=chelo11_EVA_N2)
 [![Cobertura](https://sonarcloud.io/api/project_badges/measure?project=chelo11_EVA_N2&metric=coverage)](https://sonarcloud.io/summary/new_code?id=chelo11_EVA_N2)
 [![Vulnerabilidades](https://sonarcloud.io/api/project_badges/measure?project=chelo11_EVA_N2&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=chelo11_EVA_N2)
@@ -55,7 +55,7 @@ API REST de vehículos (Spring Boot 3.5, Java 21, MySQL 8.4) con documentación 
 
 ```mermaid
 flowchart LR
-    dev([Desarrollador]) -->|push / PR| gh[GitHub<br/>chelo11/EVA_N2]
+    dev([Desarrollador]) -->|push / PR| gh[GitHub<br/>chelo11/EVA_TRANVERSAL]
     gh --> ci
 
     subgraph ci [GitHub Actions]

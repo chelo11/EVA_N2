@@ -37,7 +37,7 @@ FROM eclipse-temurin:21-jre-alpine-3.24 AS runtime
 
 LABEL org.opencontainers.image.title="ms-vehiculos" \
       org.opencontainers.image.description="Microservicio CRUD de vehiculos (Spring Boot 3.5, Java 21)" \
-      org.opencontainers.image.source="https://github.com/chelo11/EVA_N2"
+      org.opencontainers.image.source="https://github.com/chelo11/EVA_TRANVERSAL"
 
 # Parches de seguridad del sistema operativo publicados despues de la imagen base.
 # UID/GID numericos: Kubernetes puede verificar runAsNonRoot sin ambiguedad.
