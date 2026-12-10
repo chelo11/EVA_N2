@@ -55,6 +55,24 @@ class VehiculoApiIT {
     }
 
     @Test
+    void listar_conFiltroDisponible_devuelveSoloLosVehiculosDisponibles() {
+        rest.postForEntity(URL, request("ITF001", "Blanco"), VehiculoResponse.class);
+        VehiculoRequest noDisponible = request("ITF002", "Negro");
+        noDisponible.setDisponible(false);
+        rest.postForEntity(URL, noDisponible, VehiculoResponse.class);
+
+        ResponseEntity<VehiculoResponse[]> disponibles =
+                rest.getForEntity(URL + "?disponible=true", VehiculoResponse[].class);
+
+        assertThat(disponibles.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(disponibles.getBody()).isNotNull()
+                .allMatch(VehiculoResponse::getDisponible)
+                .extracting(VehiculoResponse::getPatente)
+                .contains("ITF001")
+                .doesNotContain("ITF002");
+    }
+
+    @Test
     void crear_conPatenteDuplicada_devuelve409() {
         rest.postForEntity(URL, request("ITD001", "Gris"), VehiculoResponse.class);
 

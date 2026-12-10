@@ -45,6 +45,7 @@ verificar "Health readiness (app + base de datos)" 200 "$BASE_URL/actuator/healt
 verificar "Health liveness" 200 "$BASE_URL/actuator/health/liveness"
 verificar "Home de la API" 200 "$BASE_URL/"
 verificar "Listar vehiculos" 200 "$API"
+verificar "Filtrar vehiculos disponibles" 200 "$API?disponible=true"
 verificar "Documentacion OpenAPI" 200 "$BASE_URL/v3/api-docs"
 verificar "Metricas para Prometheus" 200 "$BASE_URL/actuator/prometheus"
 
@@ -58,6 +59,10 @@ if [[ "$MODO" == "--crud" ]]; then
   [[ -n "$ID" ]] || fallar "La respuesta de creacion no trae el id"
 
   verificar "Buscar vehiculo por id" 200 "$API/$ID"
+  verificar "El filtro ?disponible=true incluye el vehiculo nuevo" 200 "$API?disponible=true"
+  grep -q "\"patente\":\"$PATENTE\"" "$CUERPO" || fallar "El filtro de disponibles no incluye $PATENTE"
+  verificar "El filtro ?disponible=false no lo incluye" 200 "$API?disponible=false"
+  if grep -q "\"patente\":\"$PATENTE\"" "$CUERPO"; then fallar "El filtro de no disponibles incluye $PATENTE"; fi
   verificar "Rechazar patente duplicada" 409 -X POST -H "$CT" -d "$JSON" "$API"
   verificar "Rechazar datos invalidos" 400 -X POST -H "$CT" -d '{"patente":""}' "$API"
   verificar "Actualizar vehiculo" 200 -X PUT -H "$CT" -d "${JSON/Rojo/Azul}" "$API/$ID"
