@@ -51,8 +51,7 @@ spec:
     spec:
       serviceAccountName: sonda-cloudwatch
       automountServiceAccountToken: false
-      hostNetwork: true
-      dnsPolicy: ClusterFirstWithHostNet
+      # Red de pods (sin hostNetwork): credenciales del rol via IMDSv2 (hop limit 2).
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

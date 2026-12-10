@@ -62,6 +62,8 @@ jobs:
     steps:
       - name: Registrar el inicio del pipeline
         id: inicio
+        # Corre antes del checkout: la carpeta ms-vehiculos todavia no existe
+        working-directory: .
         run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
