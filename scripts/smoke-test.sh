@@ -60,6 +60,7 @@ if [[ "$MODO" == "--crud" ]]; then
   verificar "Buscar vehiculo por id" 200 "$API/$ID"
   verificar "Rechazar patente duplicada" 409 -X POST -H "$CT" -d "$JSON" "$API"
   verificar "Rechazar datos invalidos" 400 -X POST -H "$CT" -d '{"patente":""}' "$API"
+  verificar "Rechazar anio de fabricacion futuro" 400 -X POST -H "$CT" -d "${JSON/2022/2999}" "$API"
   verificar "Actualizar vehiculo" 200 -X PUT -H "$CT" -d "${JSON/Rojo/Azul}" "$API/$ID"
   grep -q '"color":"Azul"' "$CUERPO" || fallar "La actualizacion no se reflejo en la respuesta"
   verificar "Eliminar vehiculo" 204 -X DELETE "$API/$ID"
