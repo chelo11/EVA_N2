@@ -7,7 +7,7 @@
 set -euo pipefail
 
 LLAVE="${1:?Uso: tunel-observabilidad.sh <llave.pem> [ip]}"
-HOST="${2:-52.21.97.76}"
+HOST="${2:-98.89.146.159}"
 
 echo "Grafana:    http://localhost:3000   (Dashboards > EVA_N2 > EVA_N2 · ms-vehiculos)"
 echo "Kiali:      http://localhost:20001  (Traffic Graph > namespace vehiculos)"
