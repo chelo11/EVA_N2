@@ -1,0 +1,38 @@
+# Politicas de red de Istio para el namespace vehiculos (las aplica ztunnel).
+#
+# 1) MySQL solo acepta trafico cifrado con mTLS del mesh (sin texto plano).
+# 2) MySQL solo acepta conexiones de la identidad de la API (su ServiceAccount),
+#    en el puerto 3306. Cualquier otro pod, aunque este en el mesh, es rechazado.
+# La API sigue en modo PERMISSIVE para recibir trafico de Traefik (Ingress), que
+# esta fuera del mesh.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: mysql-mtls-estricto
+  namespace: vehiculos
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mysql-solo-desde-api
+  namespace: vehiculos
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/vehiculos/sa/ms-vehiculos
+      to:
+        - operation:
+            ports:
+              - "3306"

@@ -1,0 +1,13 @@
+# <tipo>(<alcance>): <resumen en imperativo, max. 72 caracteres>
+#
+# Que se hizo:
+# -
+#
+# Como se verifico:
+# -
+#
+# Refs: #
+#
+# Tipos: feat | fix | test | build | ci | k8s | docs | refactor | deps | chore
+# Activar esta plantilla: git config commit.template .gitmessage
+# Las lineas que empiezan con # no quedan en el commit.

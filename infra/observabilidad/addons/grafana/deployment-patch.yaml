@@ -1,0 +1,51 @@
+# Monta el dashboard propio, fija recursos y endurece Grafana: usuario no-root (472,
+# el del chart oficial), seccomp y sistema de archivos de solo lectura. Grafana solo
+# escribe en /var/lib/grafana (volumen "storage" del addon), /tmp y su carpeta de logs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: istio-system
+spec:
+  template:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        runAsGroup: 472
+        fsGroup: 472
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: grafana
+          env:
+            - name: AWS_REGION
+              value: us-east-1
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: dashboards-eva2
+              mountPath: /var/lib/grafana/dashboards/eva2
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /var/log/grafana
+      volumes:
+        - name: dashboards-eva2
+          configMap:
+            name: grafana-eva2-dashboards
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: logs
+          emptyDir:
+            sizeLimit: 64Mi

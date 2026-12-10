@@ -1,0 +1,92 @@
+# Sonda de disponibilidad: cada 60 s consulta el health check de la API a traves de
+# su Service y publica en CloudWatch (namespace EVA_N2/ms-vehiculos):
+#   Disponibilidad (1 = responde, 0 = caida), LatenciaMs y MemoriaNodoPct.
+# Sobre esas metricas se definen las alarmas. El pipeline tambien usa este pod para
+# publicar las metricas del CI/CD (EVA_N2/CICD) despues de cada despliegue.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sonda-cloudwatch
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sonda-cloudwatch
+data:
+  sonda.sh: |
+    #!/bin/sh
+    URL="http://ms-vehiculos.vehiculos.svc.cluster.local/actuator/health/readiness"
+    while true; do
+      INICIO=$(date +%s%3N)
+      if curl -fs -m 5 -o /dev/null "$URL"; then OK=1; else OK=0; fi
+      LATENCIA=$(( $(date +%s%3N) - INICIO ))
+      TOTAL=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo)
+      DISPONIBLE=$(sed -n 's/^MemAvailable: *\([0-9]*\).*/\1/p' /proc/meminfo)
+      MEMORIA=$(( (TOTAL - DISPONIBLE) * 100 / TOTAL ))
+      aws cloudwatch put-metric-data --namespace "EVA_N2/ms-vehiculos" --metric-data \
+        "MetricName=Disponibilidad,Value=${OK},Unit=None" \
+        "MetricName=LatenciaMs,Value=${LATENCIA},Unit=Milliseconds" \
+        "MetricName=MemoriaNodoPct,Value=${MEMORIA},Unit=Percent" \
+        || echo "No se pudo publicar en CloudWatch (rol de la instancia?)"
+      echo "$(date -u +%FT%TZ) disponibilidad=${OK} latencia_ms=${LATENCIA} memoria_nodo_pct=${MEMORIA}"
+      sleep 60
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sonda-cloudwatch
+  labels:
+    app.kubernetes.io/name: sonda-cloudwatch
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sonda-cloudwatch
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sonda-cloudwatch
+    spec:
+      serviceAccountName: sonda-cloudwatch
+      automountServiceAccountToken: false
+      # Red de pods (sin hostNetwork): credenciales del rol via IMDSv2 (hop limit 2).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sonda
+          image: amazon/aws-cli:2.43.6
+          command: ["/bin/sh", "/sonda/sonda.sh"]
+          env:
+            - name: AWS_REGION
+              value: us-east-1
+            - name: HOME
+              value: /tmp
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: script
+              mountPath: /sonda
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: script
+          configMap:
+            name: sonda-cloudwatch
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

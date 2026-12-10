@@ -1,0 +1,10 @@
+# Perfil "test": solo lo usan las pruebas de integracion (VehiculoApiIT).
+# Base H2 en memoria con sintaxis compatible con MySQL; se crea y destruye en cada ejecucion.
+spring:
+  datasource:
+    url: jdbc:h2:mem:vehiculos;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

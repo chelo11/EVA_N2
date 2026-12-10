@@ -1,0 +1,52 @@
+# Reemplaza las fuentes de datos y proveedores de dashboards del addon de Grafana.
+# CloudWatch usa las credenciales del rol de la instancia (LabInstanceProfile).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana
+  namespace: istio-system
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+    - name: Prometheus
+      uid: prometheus
+      type: prometheus
+      access: proxy
+      url: http://prometheus:9090
+      isDefault: true
+      editable: true
+      jsonData:
+        timeInterval: 15s
+    - name: CloudWatch
+      uid: cloudwatch
+      type: cloudwatch
+      access: proxy
+      editable: true
+      jsonData:
+        authType: default
+        defaultRegion: us-east-1
+  dashboardproviders.yaml: |
+    apiVersion: 1
+    providers:
+    - name: eva2
+      folder: EVA_N2
+      type: file
+      orgId: 1
+      disableDeletion: true
+      options:
+        path: /var/lib/grafana/dashboards/eva2
+    - name: istio
+      folder: istio
+      type: file
+      orgId: 1
+      disableDeletion: false
+      options:
+        path: /var/lib/grafana/dashboards/istio
+    - name: istio-services
+      folder: istio
+      type: file
+      orgId: 1
+      disableDeletion: false
+      options:
+        path: /var/lib/grafana/dashboards/istio-services

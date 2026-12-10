@@ -1,0 +1,9 @@
+# Responsables de revisar los cambios: GitHub pide su aprobación en cada PR
+# (con la regla "Require review from Code Owners" activa en Settings > Rules).
+*                       @chelo11
+
+# Pipeline, infraestructura y seguridad: requieren revisión explícita
+/.github/               @chelo11
+/k8s/                   @chelo11
+/infra/                 @chelo11
+/scripts/               @chelo11

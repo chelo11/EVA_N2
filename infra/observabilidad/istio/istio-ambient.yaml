@@ -1,0 +1,37 @@
+# Istio en modo AMBIENT para el nodo k3s de produccion (se instala con istioctl,
+# ver infra/setup-observabilidad.sh).
+#
+# Ambient no inyecta un sidecar en cada pod: un proxy por nodo (ztunnel) cifra con
+# mTLS todo el trafico entre los pods del mesh, aplica las AuthorizationPolicy y
+# publica metricas TCP. Consume menos memoria que el modo sidecar y no modifica los
+# pods, asi que convive con Pod Security "restricted" del namespace vehiculos.
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+metadata:
+  name: istio-ambient
+  namespace: istio-system
+spec:
+  profile: ambient
+  components:
+    pilot:
+      k8s:
+        # istiod pide 2 GiB por defecto: se ajusta al tamano del nodo
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+  values:
+    global:
+      # Rutas de CNI propias de k3s
+      platform: k3s
+    pilot:
+      autoscaleEnabled: false
+    ztunnel:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 64Mi
+        limits:
+          memory: 256Mi

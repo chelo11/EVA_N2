@@ -1,19 +1,29 @@
 # syntax=docker/dockerfile:1
 
 # =============================================================================
-# Etapa 1 - build: compila el jar con el JDK completo (no llega a la imagen final)
+# Etapa 1 - deps: JDK + dependencias Maven (capa en cache mientras no cambie el pom.xml)
 # =============================================================================
-FROM eclipse-temurin:21-jdk-alpine-3.24 AS build
+FROM eclipse-temurin:21-jdk-alpine-3.24 AS deps
 WORKDIR /workspace
 
-# Primero solo lo necesario para resolver dependencias: esta capa queda en cache
-# mientras no cambie el pom.xml, y los builds siguientes no descargan nada.
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B -ntp -q dependency:go-offline
 
+# =============================================================================
+# Etapa 2 - test: pruebas unitarias + de integracion + umbral de cobertura DENTRO
+# del contenedor. El pipeline la ejecuta con "docker build --target test"; si una
+# prueba falla, el build falla y la imagen no se publica. Un build normal la omite.
+# =============================================================================
+FROM deps AS test
 COPY src/ src/
-# Las pruebas ya corrieron en el job de CI; aqui solo se empaqueta.
+RUN ./mvnw -B -ntp verify
+
+# =============================================================================
+# Etapa 3 - build: empaqueta el jar y lo separa en capas de Spring Boot
+# =============================================================================
+FROM deps AS build
+COPY src/ src/
 RUN ./mvnw -B -ntp -q package -DskipTests \
  && cp target/*.jar application.jar \
  && java -Djarmode=tools -jar application.jar extract --layers --destination extracted \
@@ -21,13 +31,13 @@ RUN ./mvnw -B -ntp -q package -DskipTests \
              extracted/snapshot-dependencies extracted/application
 
 # =============================================================================
-# Etapa 2 - runtime: solo JRE sobre Alpine, usuario sin privilegios
+# Etapa 4 - runtime (imagen final): solo JRE sobre Alpine, usuario sin privilegios
 # =============================================================================
 FROM eclipse-temurin:21-jre-alpine-3.24 AS runtime
 
 LABEL org.opencontainers.image.title="ms-vehiculos" \
       org.opencontainers.image.description="Microservicio CRUD de vehiculos (Spring Boot 3.5, Java 21)" \
-      org.opencontainers.image.source="https://github.com/chelo11/EVA_N2"
+      org.opencontainers.image.source="https://github.com/chelo11/EVA_TRANVERSAL"
 
 # Parches de seguridad del sistema operativo publicados despues de la imagen base.
 # UID/GID numericos: Kubernetes puede verificar runAsNonRoot sin ambiguedad.

@@ -17,3 +17,7 @@ spec:
       ports:
         - protocol: TCP
           port: 3306
+        # Istio ambient: el trafico entre pods del mesh llega cifrado (mTLS) por el
+        # tunel HBONE de ztunnel en el puerto 15008. Sin Istio, esta regla no se usa.
+        - protocol: TCP
+          port: 15008

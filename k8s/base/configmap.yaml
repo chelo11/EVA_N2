@@ -8,3 +8,6 @@ data:
   DB_URL: "jdbc:mysql://mysql:3306/vehiculos?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
   SERVER_PORT: "9004"
   JPA_SHOW_SQL: "false"
+  # Logs en JSON (formato ECS): Fluent Bit los envia a CloudWatch Logs, donde se
+  # pueden filtrar por nivel, clase o traza y generar metricas de errores.
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: "ecs"

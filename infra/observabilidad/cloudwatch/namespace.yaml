@@ -1,0 +1,11 @@
+# Namespace de los agentes de observabilidad. Pod Security "privileged" porque
+# Fluent Bit necesita leer los logs del nodo (hostPath /var/log) y ambos agentes usan
+# la red del host para obtener las credenciales del rol de la instancia (IMDS).
+# Las aplicaciones siguen aisladas en "vehiculos" con Pod Security "restricted".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observabilidad
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: baseline
