@@ -190,14 +190,16 @@ gitGraph
 
 **Evidencia del flujo en el repositorio:**
 
-| Flujo | Dónde verlo |
-|---|---|
-| Funcionalidad (`feature` → `develop`): filtro `?disponible=` con pruebas unitarias, de integración y de aceptación | [PRs de `feature/filtro-vehiculos-disponibles`](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Afeature%2Ffiltro-vehiculos-disponibles) |
-| Versión a producción (`develop` → `main`) | [PRs desde `develop` a `main`](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Adevelop+base%3Amain) (por ejemplo #15) |
-| Corrección urgente (`hotfix` → `main`) | [PRs de `hotfix/validar-anio-futuro`](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Ahotfix%2Fvalidar-anio-futuro) |
-| *Back-merge* (`main` → `develop`) | [PRs desde `main` a `develop`](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Amain+base%3Adevelop) (por ejemplo #17) |
-| Actualizaciones automáticas (Dependabot → `develop`) | [PRs de Dependabot](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+author%3Aapp%2Fdependabot) (por ejemplo #16) |
-| Versiones | [Tags](https://github.com/chelo11/EVA_TRANVERSAL/tags) |
+| Flujo | Pull request | Qué muestra |
+|---|---|---|
+| Funcionalidad (`feature` → `develop`) | [#20](https://github.com/chelo11/EVA_TRANVERSAL/pull/20) `feature/documentacion-eft` | Check de Git Flow y documentación de la EFT |
+| Funcionalidad integrada en `main` | [#18](https://github.com/chelo11/EVA_TRANVERSAL/pull/18) `feature/filtro-vehiculos-disponibles` | Filtro `?disponible=` con pruebas unitarias, de integración y de aceptación. Se integró directamente en `main`, sin pasar por `develop`; el check de Git Flow agregado en #20 rechaza ese caso |
+| Check de Git Flow en acción | [Ejecución del PR #20 contra `main`](https://github.com/chelo11/EVA_TRANVERSAL/actions/runs/48645007424) | El check detuvo el pipeline: *"Un PR hacia 'main' no puede venir de 'feature/documentacion-eft'"* |
+| Corrección urgente (`hotfix` → `main`) | [#19](https://github.com/chelo11/EVA_TRANVERSAL/pull/19) `hotfix/validar-anio-futuro` | Año de fabricación futuro rechazado con 400; prueba que reproduce el error |
+| Versión a producción (`develop` → `main`) | [#15 y siguientes](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Adevelop+base%3Amain) | *Release* con aprobación del despliegue |
+| *Back-merge* (`main` → `develop`) | [#17 y siguientes](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Amain+base%3Adevelop) | `develop` recibe lo que entró a `main` (por ejemplo, el hotfix) |
+| Actualizaciones automáticas (Dependabot → `develop`) | [#16 y otros](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+author%3Aapp%2Fdependabot) | Dependencias actualizadas por PR, con el pipeline completo |
+| Versiones | [Tags](https://github.com/chelo11/EVA_TRANVERSAL/tags) | `v1.0.0`, `v1.1.0` (filtro), `v1.1.1` (hotfix) |
 
 ## 5. Pipeline CI/CD (IE4, IE9)
 
