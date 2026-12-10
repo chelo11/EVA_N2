@@ -54,7 +54,16 @@ jobs:
     defaults:
       run:
         working-directory: ms-vehiculos
+    # Metricas que el despliegue a produccion publica en CloudWatch (EVA_N2/CICD)
+    outputs:
+      inicio: ${{ steps.inicio.outputs.epoch }}
+      cobertura: ${{ steps.resumen.outputs.cobertura }}
+      pruebas: ${{ steps.resumen.outputs.pruebas }}
     steps:
+      - name: Registrar el inicio del pipeline
+        id: inicio
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,6 +80,7 @@ jobs:
         run: ./mvnw -B -ntp verify
 
       - name: Resumen de pruebas y cobertura
+        id: resumen
         if: always()
         run: |
           # Suma el atributo tests="N" del <testsuite> de cada reporte JUnit
@@ -92,8 +102,11 @@ jobs:
             echo "| Integracion (failsafe) | $(contar target/failsafe-reports) |"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
+          echo "pruebas=$(( $(contar target/surefire-reports) + $(contar target/failsafe-reports) ))" >> "$GITHUB_OUTPUT"
           CSV=target/site/jacoco/jacoco.csv
           [[ -f "$CSV" ]] || exit 0
+          awk -F, 'NR > 1 { lm += $8; lc += $9 } END { printf "cobertura=%.1f\n", (lc + lm ? 100 * lc / (lc + lm) : 100) }' \
+            "$CSV" >> "$GITHUB_OUTPUT"
           awk -F, 'NR > 1 { bm += $6; bc += $7; lm += $8; lc += $9 }
             END {
               printf "### Cobertura de pruebas (JaCoCo)\n\n| Metrica | Cobertura | Minimo exigido |\n|---|---|---|\n"
@@ -252,6 +265,8 @@ jobs:
     env:
       # Se publica en Docker Hub en los push (develop/main), no en los PR
       PUBLICAR_DOCKERHUB: ${{ github.event_name != 'pull_request' && vars.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+    outputs:
+      vulnerabilidades: ${{ steps.conteo.outputs.vulnerabilidades }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -306,6 +321,10 @@ jobs:
         with:
           sarif_file: trivy-results.sarif
           category: trivy-imagen
+
+      - name: Contar vulnerabilidades de la imagen (todas las severidades)
+        id: conteo
+        run: echo "vulnerabilidades=$(jq '[.runs[].results[]] | length' trivy-results.sarif)" >> "$GITHUB_OUTPUT"
 
       - name: Imagenes de terceros que corren en el cluster
         id: terceros
@@ -445,6 +464,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
+    outputs:
+      fin: ${{ steps.fin.outputs.epoch }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -501,6 +522,10 @@ jobs:
           sleep 3
           bash scripts/smoke-test.sh http://localhost:8080 --crud
 
+      - name: Registrar el fin de la integracion continua (imagen validada en staging)
+        id: fin
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Diagnostico del cluster
         if: failure()
         run: |
@@ -520,7 +545,8 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy-production:
     name: 5 · Despliegue en produccion (k3s en AWS EC2)
-    needs: deploy-staging
+    # test y docker: solo para leer sus metricas (cobertura, pruebas, vulnerabilidades)
+    needs: [deploy-staging, test, docker]
     if: >-
       ${{ !cancelled() && needs.deploy-staging.result == 'success'
       && github.ref == 'refs/heads/main'
@@ -664,6 +690,37 @@ jobs:
             echo "| Imagen | \`$IMAGE_NAME:$IMAGE_TAG\` |"
             echo "| Ejecucion | [#$GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) |"
             echo "| Autor | @$GITHUB_ACTOR |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar las metricas del pipeline en AWS CloudWatch (EVA_N2/CICD)
+        # Si la observabilidad aun no esta instalada en la instancia, no se bloquea el despliegue
+        continue-on-error: true
+        env:
+          INICIO: ${{ needs.test.outputs.inicio }}
+          FIN_CI: ${{ needs.deploy-staging.outputs.fin }}
+          COBERTURA: ${{ needs.test.outputs.cobertura }}
+          PRUEBAS: ${{ needs.test.outputs.pruebas }}
+          VULNERABILIDADES: ${{ needs.docker.outputs.vulnerabilidades }}
+        run: |
+          # Duracion de la integracion continua: desde el inicio hasta la imagen validada en
+          # staging (no incluye la espera de la aprobacion manual de produccion)
+          DURACION=$(awk -v i="$INICIO" -v f="$FIN_CI" 'BEGIN { printf "%.1f", (f - i) / 60 }')
+          ssh ec2 "sudo k3s kubectl -n observabilidad exec deploy/sonda-cloudwatch -- \
+            aws cloudwatch put-metric-data --namespace EVA_N2/CICD --metric-data \
+            MetricName=DuracionPipelineMin,Value=${DURACION},Unit=None \
+            MetricName=CoberturaLineasPct,Value=${COBERTURA:-0},Unit=Percent \
+            MetricName=PruebasEjecutadas,Value=${PRUEBAS:-0},Unit=Count \
+            MetricName=VulnerabilidadesImagen,Value=${VULNERABILIDADES:-0},Unit=Count \
+            MetricName=Despliegues,Value=1,Unit=Count"
+          {
+            echo "### 📈 Metricas publicadas en CloudWatch (EVA_N2/CICD)"
+            echo ""
+            echo "| Metrica | Valor |"
+            echo "|---|---|"
+            echo "| Duracion de la integracion continua | ${DURACION} min |"
+            echo "| Cobertura de lineas | ${COBERTURA}% |"
+            echo "| Pruebas ejecutadas | ${PRUEBAS} |"
+            echo "| Vulnerabilidades en la imagen | ${VULNERABILIDADES} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Eliminar la llave SSH del runner
