@@ -25,7 +25,13 @@ spec:
       labels:
         app.kubernetes.io/name: ms-vehiculos
         app.kubernetes.io/component: api
+      annotations:
+        # Prometheus descubre y recoge las metricas de cada pod por estas anotaciones
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9004"
+        prometheus.io/path: "/actuator/prometheus"
     spec:
+      serviceAccountName: ms-vehiculos
       automountServiceAccountToken: false
       # 10 s de preStop + 20 s de apagado graceful de Spring + margen
       terminationGracePeriodSeconds: 40

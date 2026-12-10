@@ -46,6 +46,7 @@ verificar "Health liveness" 200 "$BASE_URL/actuator/health/liveness"
 verificar "Home de la API" 200 "$BASE_URL/"
 verificar "Listar vehiculos" 200 "$API"
 verificar "Documentacion OpenAPI" 200 "$BASE_URL/v3/api-docs"
+verificar "Metricas para Prometheus" 200 "$BASE_URL/actuator/prometheus"
 
 if [[ "$MODO" == "--crud" ]]; then
   PATENTE="SMK$((RANDOM % 900 + 100))"
