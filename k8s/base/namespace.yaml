@@ -9,3 +9,6 @@ metadata:
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
+    # Istio en modo ambient: el trafico de los pods pasa por ztunnel (mTLS y metricas)
+    # sin inyectar sidecars. Sin Istio instalado (staging en kind) la etiqueta no tiene efecto.
+    istio.io/dataplane-mode: ambient
