@@ -186,20 +186,21 @@ gitGraph
 | `CODEOWNERS` | [`.github/CODEOWNERS`](.github/CODEOWNERS) | Asigna los revisores obligatorios de pipeline, `k8s/`, `infra/` y `scripts/` |
 | Plantilla de PR | [`.github/pull_request_template.md`](.github/pull_request_template.md) | Tipo de cambio (feature / release / hotfix), cómo se probó y checklist |
 | Commits documentados | [`.gitmessage`](.gitmessage) y CONTRIBUTING §3 | Conventional Commits con cuerpo que explica qué se hizo, por qué y cómo se verificó |
-| Versionado | CONTRIBUTING §5 | Tags SemVer anotados en `main` (`v1.0.0`, `v1.1.0`, `v1.1.1`) |
+| Versionado | CONTRIBUTING §5 | Tags SemVer anotados en `main` (`v1.0.0`, `v1.1.0`, `v1.1.1`, `v1.2.0`) |
 
 **Evidencia del flujo en el repositorio:**
 
 | Flujo | Pull request | Qué muestra |
 |---|---|---|
-| Funcionalidad (`feature` → `develop`) | [#20](https://github.com/chelo11/EVA_TRANVERSAL/pull/20) `feature/documentacion-eft` | Check de Git Flow y documentación de la EFT |
-| Funcionalidad integrada en `main` | [#18](https://github.com/chelo11/EVA_TRANVERSAL/pull/18) `feature/filtro-vehiculos-disponibles` | Filtro `?disponible=` con pruebas unitarias, de integración y de aceptación. Se integró directamente en `main`, sin pasar por `develop`; el check de Git Flow agregado en #20 rechaza ese caso |
-| Check de Git Flow en acción | [Ejecución del PR #20 contra `main`](https://github.com/chelo11/EVA_TRANVERSAL/actions/runs/48645007424) | El check detuvo el pipeline: *"Un PR hacia 'main' no puede venir de 'feature/documentacion-eft'"* |
+| Funcionalidad (`feature` → `develop`) | [PR de `feature/evidencia-readme`](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Afeature%2Fevidencia-readme) | Corrección de esta tabla de evidencia, integrada en `develop` con el pipeline completo (Git Flow, pruebas, SonarCloud, imagen y staging) |
 | Corrección urgente (`hotfix` → `main`) | [#19](https://github.com/chelo11/EVA_TRANVERSAL/pull/19) `hotfix/validar-anio-futuro` | Año de fabricación futuro rechazado con 400; prueba que reproduce el error |
-| Versión a producción (`develop` → `main`) | [#15 y siguientes](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Adevelop+base%3Amain) | *Release* con aprobación del despliegue |
-| *Back-merge* (`main` → `develop`) | [#17 y siguientes](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Amain+base%3Adevelop) | `develop` recibe lo que entró a `main` (por ejemplo, el hotfix) |
+| Versión a producción (`develop` → `main`) | [#21](https://github.com/chelo11/EVA_TRANVERSAL/pull/21) y [anteriores](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Adevelop+base%3Amain) | *Release* con aprobación del despliegue. El #21 lleva a producción la documentación de la EFT y el check de Git Flow (`v1.2.0`) |
+| *Back-merge* (`main` → `develop`) | [`f1e1249`](https://github.com/chelo11/EVA_TRANVERSAL/commit/f1e1249bbfe10cb169970b15f7d6e029279ae809) y [#17 y siguientes](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+head%3Amain+base%3Adevelop) | `develop` recibe lo que entró a `main`. En `f1e1249` el conflicto del #21 se resolvió en GitHub y `develop` incorporó el hotfix (#19) y los PR #18 y #20 |
+| Check de Git Flow en acción | [Ejecución del PR #20 contra `main`](https://github.com/chelo11/EVA_TRANVERSAL/actions/runs/48645007424) | El check detuvo el pipeline: *"Un PR hacia 'main' no puede venir de 'feature/documentacion-eft'"* |
+| Desviaciones del modelo | [#18](https://github.com/chelo11/EVA_TRANVERSAL/pull/18) `feature/filtro-vehiculos-disponibles` y [#20](https://github.com/chelo11/EVA_TRANVERSAL/pull/20) `feature/documentacion-eft` | Ambos se integraron directamente en `main`, sin pasar por `develop`. El #18 es anterior al check de Git Flow; en el #20 el check quedó en rojo, pero no estaba entre los checks obligatorios del ruleset y GitHub permitió el merge. Por eso §15 lo incluye en los checks obligatorios de `main` |
 | Actualizaciones automáticas (Dependabot → `develop`) | [#16 y otros](https://github.com/chelo11/EVA_TRANVERSAL/pulls?q=is%3Apr+author%3Aapp%2Fdependabot) | Dependencias actualizadas por PR, con el pipeline completo |
-| Versiones | [Tags](https://github.com/chelo11/EVA_TRANVERSAL/tags) | `v1.0.0`, `v1.1.0` (filtro), `v1.1.1` (hotfix) |
+| Imagen publicada | [Docker Hub `enter11/ms-vehiculos`](https://hub.docker.com/r/enter11/ms-vehiculos) | Tags del commit, `develop` y `latest` (§6) |
+| Versiones | [Tags](https://github.com/chelo11/EVA_TRANVERSAL/tags) | `v1.0.0`, `v1.1.0` (filtro), `v1.1.1` (hotfix), `v1.2.0` (documentación de la EFT y check de Git Flow) |
 
 ## 5. Pipeline CI/CD (IE4, IE9)
 
@@ -266,8 +267,8 @@ deps (JDK + dependencias Maven) ──┬──► test    (mvn verify: pruebas 
 | JVM | `-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError` |
 | Otros | `HEALTHCHECK` contra `/actuator/health/liveness`; `.dockerignore` excluye `target/`, `.env`, llaves `.pem`; etiquetas OCI (`revision`, `source`, `created`) agregadas por el pipeline |
 
-**Publicación en Docker Hub** (repositorio `<DOCKERHUB_USERNAME>/ms-vehiculos`), solo si las pruebas y los escaneos
-pasaron:
+**Publicación en Docker Hub** (repositorio [`enter11/ms-vehiculos`](https://hub.docker.com/r/enter11/ms-vehiculos); el
+usuario sale de la variable `DOCKERHUB_USERNAME`), solo si las pruebas y los escaneos pasaron:
 
 | Tag | Cuándo se publica | Significado |
 |---|---|---|
@@ -599,7 +600,7 @@ conservan.
 | Nombre | Tipo | Contenido |
 |---|---|---|
 | `SONAR_TOKEN` | Secret | Token de SonarCloud (*My Account → Security*) |
-| `DOCKERHUB_USERNAME` | Variable | Usuario de Docker Hub (la imagen queda como `<usuario>/ms-vehiculos`) |
+| `DOCKERHUB_USERNAME` | Variable | Usuario de Docker Hub (Docker ID: no es el correo y puede no coincidir con el usuario de GitHub; la imagen queda como `<usuario>/ms-vehiculos`) |
 | `DOCKERHUB_TOKEN` | Secret | *Personal access token* de Docker Hub con permiso *Read & Write* |
 | `EC2_SSH_KEY` | Secret | Contenido completo de la llave privada `.pem` |
 | `EC2_HOST` | **Variable** | IP pública o Elastic IP de la instancia. Si existe como Variable y como Secret, **manda la Variable** |
@@ -628,7 +629,7 @@ archivo), pero muestra un aviso y no publica en Docker Hub.
 | IE4 | Pipeline en GitHub Actions | §5, [`ci-cd.yml`](.github/workflows/ci-cd.yml) |
 | IE5 | Documentación del modelo de ramas y commits | §4, [`CONTRIBUTING.md`](CONTRIBUTING.md), [`.gitmessage`](.gitmessage), historial de commits |
 | IE6 | Construcción de la imagen | §6, job 3 |
-| IE7 | Pruebas en el contenedor y publicación en Docker Hub | §6, §7, job 3 |
+| IE7 | Pruebas en el contenedor y publicación en Docker Hub | §6, §7, job 3, imagen [`enter11/ms-vehiculos`](https://hub.docker.com/r/enter11/ms-vehiculos) |
 | IE8 | SonarQube/SonarCloud en PRs, escaneo de dependencias y de secretos | §8, jobs 2, `dependency-review` y `compliance` |
 | IE9 | Disparadores y gates que detienen el pipeline | §5, §8 *Gates* |
 | IE10 | Despliegue continuo en Kubernetes | §10, §11, jobs 4 y 5 |
